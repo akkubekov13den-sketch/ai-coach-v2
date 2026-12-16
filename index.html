@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#090c14">
+<title>AI COACH</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090c14;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.app{max-width:500px;margin:auto;padding:22px 18px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.logo{font-size:23px;font-weight:900}.logo span{color:#49ef9b}
+.avatar{background:#20283a;padding:12px;border-radius:50%}
+h1{font-size:29px;margin:12px 0}
+h2{font-size:20px}
+p{color:#9ba5ba;line-height:1.5}
+.card{background:#171e30;border:1px solid #29334b;border-radius:20px;padding:19px;margin:14px 0}
+.hero{background:linear-gradient(135deg,#153a38,#25234b)}
+.muted{color:#9ba5ba;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.green{color:#49ef9b;font-weight:800}
+.bar{height:9px;background:#303950;border-radius:20px;margin-top:13px;overflow:hidden}
+.bar div{height:100%;width:35%;background:#49ef9b;border-radius:20px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#171e30;border:1px solid #29334b;border-radius:17px;padding:15px}
+.stat b{font-size:25px;display:block;margin:8px 0}
+button{border:0;cursor:pointer;font-weight:750;font-size:15px}
+.primary{width:100%;padding:17px;background:#49ef9b;color:#07130c;border-radius:15px;margin-top:12px}
+.secondary{background:#29334b;color:white;padding:13px;border-radius:12px}
+.section{font-size:20px;margin-top:27px}
+.page{display:none}.page.active{display:block}
+.workout{display:flex;align-items:center;gap:14px}
+.emoji{font-size:28px;background:#292b4a;padding:13px;border-radius:15px}
+.info{flex:1}.info b{display:block;margin-bottom:5px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:500px;display:flex;justify-content:space-around;background:#111827;border-top:1px solid #29334b;padding:12px 2px calc(12px + env(safe-area-inset-bottom))}
+nav button{background:none;color:#8995ae;font-size:11px}
+nav button.active{color:#49ef9b}
+nav span{display:block;font-size:20px;margin-bottom:4px}
+.badge{display:inline-block;background:#292b4a;border-radius:13px;padding:13px;margin:5px}
+.big{font-size:50px;color:#49ef9b;font-weight:900;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">⚡ AI <span>COACH</span></div>
+<div class="avatar">👤</div>
+</header>
+
+<section class="page active" id="home">
+<p>ТВОЙ ПЕРСОНАЛЬНЫЙ ФИТНЕС-ТРЕНЕР</p>
+<h1>Привет, спортсмен! 👋</h1>
+<div class="card hero">
+<div class="row"><div><span class="muted">ТВОЙ УРОВЕНЬ</span><h2>Новичок</h2></div><b class="green" id="xpHome">0 XP</b></div>
+<div class="bar"><div id="levelBar"></div></div>
+<p id="levelText">До следующего уровня: 500 XP</p>
+</div>
+<div class="stats">
+<div class="stat">🔥<b id="streak">0 дней</b><span class="muted">Серия тренировок</span></div>
+<div class="stat">🏆<b id="total">0</b><span class="muted">Тренировок</span></div>
+</div>
+<h2 class="section">Твоя цель сегодня</h2>
+<div class="card"><h3>💪 Стань сильнее</h3><p>Начни тренировку и получи опыт. Каждый шаг приближает тебя к цели.</p><button class="primary" onclick="show('workouts')">Начать тренировку →</button></div>
+<h2 class="section">Совет тренера</h2>
+<div class="card"><p>Не стремись сразу к идеальному результату. Регулярность и правильная техника важнее количества повторений.</p></div>
+</section>
+
+<section class="page" id="workouts">
+<p>ВЫБИРАЙ СВОЮ ПРОГРАММУ</p><h1>Тренировки 💪</h1>
+<div class="card workout"><div class="emoji">🏠</div><div class="info"><b>Домашняя</b><span class="muted">15 минут · Без оборудования</span></div></div>
+<div class="card workout"><div class="emoji">🏋️</div><div class="info"><b>Силовая</b><span class="muted">30 минут · Всё тело</span></div></div>
+<div class="card workout"><div class="emoji">🧘</div><div class="info"><b>Растяжка</b><span class="muted">10 минут · Восстановление</span></div></div>
+<div class="card">
+<h2>Тренировка дня</h2>
+<p>Приседания · Отжимания · Планка</p>
+<button class="primary" onclick="start()">Начать тренировку</button>
+</div>
+<div class="card" id="session" style="display:none">
+<h2>Твоя тренировка</h2>
+<p id="exercise">Приседания</p>
+<div class="big" id="reps">0</div>
+<p style="text-align:center">Повторений</p>
+<button class="primary" onclick="addRep()">+ Добавить повторение</button>
+<button class="secondary" style="width:100%;margin-top:10px" onclick="finish()">Завершить тренировку</button>
+</div>
+</section>
+
+<section class="page" id="progress">
+<p>ТВОИ РЕЗУЛЬТАТЫ</p><h1>Прогресс 📈</h1>
+<div class="stats">
+<div class="stat">⚡<b id="xpProgress">0</b><span class="muted">Всего XP</span></div>
+<div class="stat">🏋️<b id="totalProgress">0</b><span class="muted">Тренировок</span></div>
+</div>
+<div class="card"><h2>Твой путь</h2><p>Каждая тренировка — вклад в твою физическую форму.</p><div class="bar"><div id="progressBar"></div></div></div>
+</section>
+
+<section class="page" id="achievements">
+<p>ТВОИ ПОБЕДЫ</p><h1>Достижения 🏆</h1>
+<div class="card">
+<div class="badge">🥇 Первая тренировка</div>
+<div class="badge">🔥 Первая серия</div>
+<div class="badge">💪 50 повторений</div>
+<div class="badge">⚡ 500 XP</div>
+</div>
+</section>
+
+<section class="page" id="profile">
+<p>ТВОИ ДАННЫЕ</p><h1>Профиль 👤</h1>
+<div class="card"><h2>Спортсмен</h2><p id="profileXp">0 XP</p><p id="profileTotal">Тренировок: 0</p></div>
+<div class="card"><h3>Твоя цель</h3><p>Стать сильнее, выносливее и здоровее.</p></div>
+</section>
+</div>
+
+<nav>
+<button class="active" onclick="show('home',this)"><span>⌂</span>Главная</button>
+<button onclick="show('workouts',this)"><span>🏋️</span>Тренировки</button>
+<button onclick="show('progress',this)"><span>▥</span>Прогресс</button>
+<button onclick="show('achievements',this)"><span>☆</span>Награды</button>
+<button onclick="show('profile',this)"><span>♙</span>Профиль</button>
+</nav>
+
+<script>
+let xp=Number(localStorage.getItem('xp')||0);
+let total=Number(localStorage.getItem('total')||0);
+let reps=0;
+function save(){
+localStorage.setItem('xp',xp);
+localStorage.setItem('total',total);
+update();
+}
+function update(){
+document.getElementById('xpHome').textContent=xp+' XP';
+document.getElementById('xpProgress').textContent=xp;
+document.getElementById('total').textContent=total;
+document.getElementById('totalProgress').textContent=total;
+document.getElementById('profileXp').textContent=xp+' XP';
+document.getElementById('profileTotal').textContent='Тренировок: '+total;
+document.getElementById('levelBar').style.width=(xp%500)/5+'%';
+document.getElementById('progressBar').style.width=Math.min(total*10,100)+'%';
+document.getElementById('levelText').textContent='До следующего уровня: '+(500-xp%500)+' XP';
+}
+function show(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+else document.querySelectorAll('nav button')[0].classList.add('active');
+}
+function start(){
+reps=0;
+document.getElementById('reps').textContent=0;
+document.getElementById('session').style.display='block';
+document.getElementById('session').scrollIntoView({behavior:'smooth'});
+}
+function addRep(){
+reps++;
+document.getElementById('reps').textContent=reps;
+}
+function finish(){
+if(reps===0){alert('Сначала выполни хотя бы одно повторение');return;}
+xp+=50;
+total++;
+save();
+document.getElementById('session').style.display='none';
+alert('Тренировка завершена! +50 XP 🎉');
+}
+update();
+</script>
+</body>
+</html>
