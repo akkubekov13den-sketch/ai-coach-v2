@@ -148,6 +148,7 @@ select{background:#202923;color:white;border:1px solid #39483e}
 </div>
 <p id="exerciseStatus">Ожидание запуска камеры.</p>
 <button class="secondary" onclick="resetReps()">Сбросить счётчик</button>
+<button onclick="finishWorkout()">🏁 Завершить тренировку</button>
 </div>
 </section>
 
@@ -571,6 +572,26 @@ video.srcObject=null;
 statusEl.textContent="Камера выключена.";
 };
 
+window.finishWorkout=function(){
+  if(reps===0){
+    exerciseStatus.textContent="Сначала выполни хотя бы одно повторение.";
+    return;
+  }
+
+  sessions++;
+  localStorage.setItem("sessions", sessions);
+
+  stopCamera();
+
+  exerciseStatus.textContent="Тренировка завершена! Получено "+sessionXP+" XP.";
+
+  reps=0;
+  sessionXP=0;
+  stage="up";
+
+  document.getElementById("reps").textContent=0;
+  updateUI();
+};
 window.resetReps=function(){
 reps=0;
 sessionXP=0;
