@@ -134,6 +134,45 @@ select{background:#202923;color:white;border:1px solid #39483e}
 </div>
 </div>
 </section>
+<section id="profile" class="hidden">
+<div class="card">
+<h2>Твоя анкета 👤</h2>
+<p>Расскажи о себе, чтобы получать более подходящие тренировки.</p>
+
+<label>Возраст</label>
+<input id="age" type="number" placeholder="Например, 18">
+
+<label>Рост (см)</label>
+<input id="height" type="number" placeholder="Например, 180">
+
+<label>Вес (кг)</label>
+<input id="weight" type="number" placeholder="Например, 70">
+
+<label>Пол</label>
+<select id="sex">
+<option value="male">Мужской</option>
+<option value="female">Женский</option>
+<option value="other">Не указывать</option>
+</select>
+
+<label>Опыт тренировок</label>
+<select id="experience">
+<option value="beginner">Новичок</option>
+<option value="intermediate">Средний</option>
+<option value="advanced">Продвинутый</option>
+</select>
+
+<label>Оборудование</label>
+<select id="equipment">
+<option value="none">Без оборудования</option>
+<option value="home">Гантели и домашний инвентарь</option>
+<option value="gym">Полноценный спортзал</option>
+</select>
+
+<button onclick="saveProfile()">Сохранить анкету</button>
+<p id="profileStatus"></p>
+</div>
+</section>
 <script type="module">
 import {PoseLandmarker, FilesetResolver}
 from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -205,6 +244,39 @@ window.generatePlan = function(){
 
   document.getElementById("planResult").innerHTML = html;
 };
+window.saveProfile = function(){
+  const profile = {
+    age: document.getElementById("age").value,
+    height: document.getElementById("height").value,
+    weight: document.getElementById("weight").value,
+    sex: document.getElementById("sex").value,
+    experience: document.getElementById("experience").value,
+    equipment: document.getElementById("equipment").value
+  };
+
+  if(!profile.age || !profile.height || !profile.weight){
+    document.getElementById("profileStatus").textContent =
+      "Заполни возраст, рост и вес.";
+    return;
+  }
+
+  localStorage.setItem("userProfile", JSON.stringify(profile));
+
+  document.getElementById("profileStatus").textContent =
+    "Анкета успешно сохранена! ✅";
+};
+
+function loadProfile(){
+  const saved = localStorage.getItem("userProfile");
+  if(!saved) return;
+
+  const profile = JSON.parse(saved);
+
+  Object.keys(profile).forEach(key=>{
+    const field = document.getElementById(key);
+    if(field) field.value = profile[key];
+  });
+}
 function updateUI(){
 document.getElementById("xp").textContent=xp;
 document.getElementById("progressXP").textContent=xp;
@@ -383,6 +455,7 @@ updateUI();
 };
 
 updateUI();
+loadProfile();
 </script>
 </body>
 </html>
