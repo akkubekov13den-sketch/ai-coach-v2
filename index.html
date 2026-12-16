@@ -37,6 +37,7 @@ select{background:#202923;color:white;border:1px solid #39483e}
 <button onclick="showTab('home')">Главная</button>
 <button onclick="showTab('training')">Тренировка</button>
 <button onclick="showTab('progress')">Прогресс</button>
+<button onclick="showTab('plan')">Мой план</button>
 </nav>
 
 <section id="home">
@@ -97,7 +98,42 @@ select{background:#202923;color:white;border:1px solid #39483e}
 </div>
 </section>
 </main>
+<section id="plan" class="hidden">
+<div class="card">
+<h2>Твоя персональная программа 🎯</h2>
 
+<p>Выбери свою цель</p>
+<select id="goal">
+<option value="muscle">Набор мышечной массы</option>
+<option value="weight">Похудение</option>
+<option value="endurance">Выносливость</option>
+</select>
+
+<p>Уровень подготовки</p>
+<select id="fitnessLevel">
+<option value="beginner">Новичок</option>
+<option value="intermediate">Средний</option>
+<option value="advanced">Продвинутый</option>
+</select>
+
+<p>Тренировок в неделю</p>
+<select id="frequency">
+<option value="2">2 раза</option>
+<option value="3" selected>3 раза</option>
+<option value="4">4 раза</option>
+<option value="5">5 раз</option>
+</select>
+
+<button onclick="generatePlan()">Создать программу</button>
+</div>
+
+<div class="card">
+<h2>Твой план</h2>
+<div id="planResult">
+<p>Сначала выбери параметры и создай программу.</p>
+</div>
+</div>
+</section>
 <script type="module">
 import {PoseLandmarker, FilesetResolver}
 from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -116,6 +152,59 @@ let sessions=Number(localStorage.getItem("sessions")||0);
 let sessionXP=0;
 let exercise="squat";
 
+window.generatePlan = function(){
+  const goal = document.getElementById("goal").value;
+  const level = document.getElementById("fitnessLevel").value;
+  const frequency = Number(document.getElementById("frequency").value);
+
+  const names = {
+    muscle: "Набор мышечной массы",
+    weight: "Похудение",
+    endurance: "Выносливость"
+  };
+
+  const levels = {
+    beginner: "Новичок",
+    intermediate: "Средний",
+    advanced: "Продвинутый"
+  };
+
+  const workouts = {
+    muscle: [
+      "Отжимания — 3 подхода по 8 повторений",
+      "Приседания — 3 подхода по 12 повторений",
+      "Планка — 3 подхода по 20 секунд"
+    ],
+    weight: [
+      "Приседания — 3 подхода по 15 повторений",
+      "Отжимания — 3 подхода по 8 повторений",
+      "Ходьба — 20 минут"
+    ],
+    endurance: [
+      "Приседания — 3 подхода по 15 повторений",
+      "Отжимания — 3 подхода по 10 повторений",
+      "Планка — 3 подхода по 30 секунд"
+    ]
+  };
+
+  const count = level === "beginner" ? 2 :
+                level === "intermediate" ? 3 : 4;
+
+  let html = `<p><b>Цель:</b> ${names[goal]}</p>`;
+  html += `<p><b>Уровень:</b> ${levels[level]}</p>`;
+  html += `<p><b>Тренировок в неделю:</b> ${frequency}</p>`;
+
+  for(let i = 0; i < frequency; i++){
+    html += `<div class="card"><h3>День ${i+1}</h3>`;
+    workouts[goal].forEach((item, index) => {
+      html += `<p>${item.replace(/\\d+ подхода? по \\d+/, 
+        `${count} подхода по ${level === "beginner" ? 8 : level === "intermediate" ? 10 : 12}`)}</p>`;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById("planResult").innerHTML = html;
+};
 function updateUI(){
 document.getElementById("xp").textContent=xp;
 document.getElementById("progressXP").textContent=xp;
@@ -125,7 +214,7 @@ document.getElementById("sessionXP").textContent=sessionXP;
 }
 
 function showTab(tab){
-["home","training","progress"].forEach(id=>{
+["home","training","progress","plan"].forEach(id=>{
 document.getElementById(id).classList.toggle("hidden",id!==tab);
 });
 }
