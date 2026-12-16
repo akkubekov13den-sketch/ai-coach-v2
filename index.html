@@ -14,7 +14,7 @@ main{max-width:700px;margin:auto;padding:20px}
 .card{background:#151b18;border:1px solid #29342d;border-radius:18px;padding:18px;margin:15px 0}
 h2{font-size:20px;margin-top:0}
 p{color:#aab5ae;line-height:1.5}
-button{background:#a6ff75;color:#101710;border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;width:100%;margin-top:10px}
+button,select{background:#a6ff75;color:#101710;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:bold;width:100%;margin-top:10px}
 button.secondary{background:#29342d;color:white}
 video{width:100%;border-radius:14px;background:#050706;transform:scaleX(-1)}
 .stats{display:flex;gap:12px}
@@ -24,10 +24,14 @@ video{width:100%;border-radius:14px;background:#050706;transform:scaleX(-1)}
 nav{display:flex;gap:8px;overflow:auto;margin:15px 0}
 nav button{min-width:100px;padding:12px 8px}
 .hidden{display:none}
+select{background:#202923;color:white;border:1px solid #39483e}
 </style>
 </head>
 <body>
-<header><h1>AI COACH</h1><p>Твой персональный цифровой тренер</p></header>
+<header>
+<h1>AI COACH</h1>
+<p>Твой персональный цифровой тренер</p>
+</header>
 <main>
 <nav>
 <button onclick="showTab('home')">Главная</button>
@@ -45,25 +49,40 @@ nav button{min-width:100px;padding:12px 8px}
 </div>
 <button onclick="showTab('training')">Начать тренировку</button>
 </div>
+<div class="card">
+<h2>Твои упражнения</h2>
+<p>🏋️ Приседания</p>
+<p>💪 Отжимания</p>
+</div>
 </section>
 
 <section id="training" class="hidden">
 <div class="card">
+<h2>Выбери упражнение</h2>
+<select id="exercise" onchange="changeExercise()">
+<option value="squat">Приседания</option>
+<option value="pushup">Отжимания</option>
+</select>
+<p id="exerciseHelp">Для приседаний встань боком к камере, чтобы было видно ноги.</p>
+</div>
+
+<div class="card">
 <h2>AI-камера</h2>
-<p>Поставь телефон так, чтобы тело было полностью видно в кадре.</p>
+<p>Поставь телефон так, чтобы нужная часть тела была полностью видна.</p>
 <video id="video" autoplay playsinline muted></video>
 <button onclick="startCamera()">Включить камеру</button>
 <button class="secondary" onclick="stopCamera()">Выключить камеру</button>
 <p id="status">Камера не запущена.</p>
 </div>
+
 <div class="card">
-<h2>Приседания</h2>
+<h2 id="counterTitle">Приседания</h2>
 <div class="stats">
 <div class="stat">Повторения<strong id="reps">0</strong></div>
-<div class="stat">За тренировку<strong id="sessionXP">0</strong></div>
+<div class="stat">XP за тренировку<strong id="sessionXP">0</strong></div>
 </div>
 <p id="exerciseStatus">Ожидание запуска камеры.</p>
-<button onclick="resetReps()">Сбросить счётчик</button>
+<button class="secondary" onclick="resetReps()">Сбросить счётчик</button>
 </div>
 </section>
 
@@ -95,7 +114,7 @@ let reps=0;
 let xp=Number(localStorage.getItem("xp")||0);
 let sessions=Number(localStorage.getItem("sessions")||0);
 let sessionXP=0;
-let busy=false;
+let exercise="squat";
 
 function updateUI(){
 document.getElementById("xp").textContent=xp;
@@ -110,8 +129,24 @@ function showTab(tab){
 document.getElementById(id).classList.toggle("hidden",id!==tab);
 });
 }
-
 window.showTab=showTab;
+
+function changeExercise(){
+exercise=document.getElementById("exercise").value;
+stage="up";
+reps=0;
+sessionXP=0;
+document.getElementById("reps").textContent=0;
+document.getElementById("counterTitle").textContent=
+exercise==="squat"?"Приседания":"Отжимания";
+document.getElementById("exerciseHelp").textContent=
+exercise==="squat"
+?"Для приседаний встань боком к камере, чтобы было видно ноги."
+:"Для отжиманий поставь телефон сбоку, чтобы было видно плечо, локоть и запястье.";
+exerciseStatus.textContent="Готов к тренировке.";
+updateUI();
+}
+window.changeExercise=changeExercise;
 
 function angle(a,b,c){
 const radians=Math.atan2(c.y-b.y,c.x-b.x)-
@@ -142,31 +177,69 @@ video:{facingMode:"user"},audio:false
 });
 video.srcObject=stream;
 await video.play();
-statusEl.textContent="Камера работает. Встань боком к камере.";
-busy=false;
+lastVideoTime=-1;
+statusEl.textContent="Камера работает. Начинай упражнение.";
 requestAnimationFrame(detectPose);
 }catch(error){
 statusEl.textContent="Ошибка: "+error.message;
 }
 }
+window.startCamera=startCamera;
 
 function detectPose(){
 if(!stream||!landmarker)return;
+
 if(video.readyState>=2&&video.currentTime!==lastVideoTime){
 lastVideoTime=video.currentTime;
 const result=landmarker.detectForVideo(video,performance.now());
+
 if(result.landmarks&&result.landmarks.length){
 const p=result.landmarks[0];
+let value=0;
+let visible=false;
+
+if(exercise==="squat"){
 const left=angle(p[23],p[25],p[27]);
 const right=angle(p[24],p[26],p[28]);
-const knee=(left+right)/2;
-const visible=p[23].visibility>0.5&&p[25].visibility>0.5&&p[27].visibility>0.5;
-if(visible){
-if(knee<105&&stage==="up"){
-stage="down";
-exerciseStatus.textContent="Нижняя точка. Теперь поднимайся!";
+value=(left+right)/2;
+visible=p[23].visibility>0.5&&p[25].visibility>0.5&&p[27].visibility>0.5;
+}else{
+const left=angle(p[11],p[13],p[15]);
+const right=angle(p[12],p[14],p[16]);
+value=Math.min(left,right);
+visible=(p[11].visibility>0.5&&p[13].visibility>0.5&&p[15].visibility>0.5)||
+(p[12].visibility>0.5&&p[14].visibility>0.5&&p[16].visibility>0.5);
 }
-if(knee>155&&stage==="down"){
+
+if(visible){
+if(exercise==="squat"){
+if(value<105&&stage==="up"){
+stage="down";
+exerciseStatus.textContent="Нижняя точка. Поднимайся!";
+}
+if(value>155&&stage==="down"){
+countRep();
+}
+}else{
+if(value<90&&stage==="up"){
+stage="down";
+exerciseStatus.textContent="Опускайся. Теперь выпрямляй руки!";
+}
+if(value>155&&stage==="down"){
+countRep();
+}
+}
+}else{
+exerciseStatus.textContent="Покажи нужную часть тела камере полностью.";
+}
+}else{
+exerciseStatus.textContent="Не вижу человека. Измени положение телефона.";
+}
+}
+requestAnimationFrame(detectPose);
+}
+
+function countRep(){
 stage="up";
 reps++;
 sessionXP+=10;
@@ -176,17 +249,6 @@ document.getElementById("reps").textContent=reps;
 exerciseStatus.textContent="Отлично! Повторение засчитано.";
 updateUI();
 }
-}else{
-exerciseStatus.textContent="Покажи ногам камере полностью.";
-}
-}else{
-exerciseStatus.textContent="Не вижу человека. Попробуй изменить положение телефона.";
-}
-}
-requestAnimationFrame(detectPose);
-}
-
-window.startCamera=startCamera;
 
 window.stopCamera=function(){
 if(stream)stream.getTracks().forEach(track=>track.stop());
@@ -198,7 +260,9 @@ statusEl.textContent="Камера выключена.";
 window.resetReps=function(){
 reps=0;
 sessionXP=0;
+stage="up";
 document.getElementById("reps").textContent=0;
+exerciseStatus.textContent="Счётчик сброшен.";
 updateUI();
 };
 
