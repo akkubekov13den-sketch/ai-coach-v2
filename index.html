@@ -255,10 +255,17 @@ let sessions=Number(localStorage.getItem("sessions")||0);
 let sessionXP=0;
 let exercise="squat";
 
+
 window.generatePlan = function(){
   const goal = document.getElementById("goal").value;
-  const level = document.getElementById("fitnessLevel").value;
   const frequency = Number(document.getElementById("frequency").value);
+
+  const profile = JSON.parse(localStorage.getItem("userProfile") || "{}");
+
+  const level = profile.experience ||
+    document.getElementById("fitnessLevel").value;
+
+  const equipment = profile.equipment || "none";
 
   const names = {
     muscle: "Набор мышечной массы",
@@ -272,42 +279,97 @@ window.generatePlan = function(){
     advanced: "Продвинутый"
   };
 
-  const workouts = {
-    muscle: [
-      "Отжимания — 3 подхода по 8 повторений",
-      "Приседания — 3 подхода по 12 повторений",
-      "Планка — 3 подхода по 20 секунд"
-    ],
-    weight: [
-      "Приседания — 3 подхода по 15 повторений",
-      "Отжимания — 3 подхода по 8 повторений",
-      "Ходьба — 20 минут"
-    ],
-    endurance: [
-      "Приседания — 3 подхода по 15 повторений",
-      "Отжимания — 3 подхода по 10 повторений",
-      "Планка — 3 подхода по 30 секунд"
-    ]
+  const exercises = {
+    none: {
+      muscle: [
+        "Отжимания — 3 подхода по 8 повторений",
+        "Приседания — 3 подхода по 12 повторений",
+        "Планка — 3 подхода по 20 секунд"
+      ],
+      weight: [
+        "Приседания — 3 подхода по 12 повторений",
+        "Отжимания — 3 подхода по 8 повторений",
+        "Ходьба — 20 минут"
+      ],
+      endurance: [
+        "Приседания — 3 подхода по 15 повторений",
+        "Отжимания — 3 подхода по 8 повторений",
+        "Планка — 3 подхода по 30 секунд"
+      ]
+    },
+    home: {
+      muscle: [
+        "Жим гантелей — 3 подхода по 10 повторений",
+        "Приседания с гантелями — 3 подхода по 10 повторений",
+        "Тяга гантели — 3 подхода по 10 повторений"
+      ],
+      weight: [
+        "Приседания с гантелями — 3 подхода по 12 повторений",
+        "Отжимания — 3 подхода по 8 повторений",
+        "Ходьба — 20 минут"
+      ],
+      endurance: [
+        "Приседания — 3 подхода по 15 повторений",
+        "Жим гантелей — 3 подхода по 10 повторений",
+        "Планка — 3 подхода по 30 секунд"
+      ]
+    },
+    gym: {
+      muscle: [
+        "Жим лёжа — 3 подхода по 10 повторений",
+        "Тяга верхнего блока — 3 подхода по 10 повторений",
+        "Жим ногами — 3 подхода по 12 повторений"
+      ],
+      weight: [
+        "Ходьба на дорожке — 15 минут",
+        "Тяга верхнего блока — 3 подхода по 10 повторений",
+        "Приседания без максимального веса — 3 подхода по 12 повторений"
+      ],
+      endurance: [
+        "Велотренажёр — 10 минут",
+        "Приседания — 3 подхода по 15 повторений",
+        "Тяга верхнего блока — 3 подхода по 12 повторений"
+      ]
+    }
   };
 
   const count = level === "beginner" ? 2 :
                 level === "intermediate" ? 3 : 4;
 
+  const data = exercises[equipment] || exercises.none;
+  const workout = data[goal] || data.muscle;
+
   let html = `<p><b>Цель:</b> ${names[goal]}</p>`;
-  html += `<p><b>Уровень:</b> ${levels[level]}</p>`;
+  html += `<p><b>Уровень:</b> ${levels[level] || "Новичок"}</p>`;
   html += `<p><b>Тренировок в неделю:</b> ${frequency}</p>`;
+
+  if(profile.age && profile.height && profile.weight){
+    html += `<p><b>Возраст:</b> ${profile.age} лет</p>`;
+    html += `<p><b>Рост:</b> ${profile.height} см</p>`;
+    html += `<p><b>Вес:</b> ${profile.weight} кг</p>`;
+  }
+
+  html += `<p><b>Оборудование:</b> ${
+    equipment === "gym" ? "Спортзал" :
+    equipment === "home" ? "Домашний инвентарь" :
+    "Без оборудования"
+  }</p>`;
 
   for(let i = 0; i < frequency; i++){
     html += `<div class="card"><h3>День ${i+1}</h3>`;
-    workouts[goal].forEach((item, index) => {
-      html += `<p>${item.replace(/\\d+ подхода? по \\d+/, 
-        `${count} подхода по ${level === "beginner" ? 8 : level === "intermediate" ? 10 : 12}`)}</p>`;
+
+    workout.forEach(item => {
+      html += `<p>${item.replace(/3 подхода/, count + " подхода")}</p>`;
     });
+
     html += `</div>`;
   }
 
+  html += `<p>Нагрузку увеличивай постепенно. Выполняй упражнения без боли и с правильной техникой.</p>`;
+
   document.getElementById("planResult").innerHTML = html;
 };
+
 window.saveProfile = function(){
   const profile = {
     age: document.getElementById("age").value,
