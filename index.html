@@ -221,12 +221,26 @@ if(value>155&&stage==="down"){
 countRep();
 }
 }else{
-if(value<90&&stage==="up"){
+if(value<85&&stage==="up"){
+downFrames++;
+upFrames=0;
+
+if(downFrames>=4){
 stage="down";
-exerciseStatus.textContent="Опускайся. Теперь выпрямляй руки!";
+downFrames=0;
+exerciseStatus.textContent="Хорошо! Теперь выпрямляй руки.";
 }
-if(value>155&&stage==="down"){
+}else if(value>160&&stage==="down"){
+upFrames++;
+
+if(upFrames>=5){
 countRep();
+downFrames=0;
+upFrames=0;
+}
+}else{
+downFrames=0;
+upFrames=0;
 }
 }
 }else{
@@ -239,15 +253,28 @@ exerciseStatus.textContent="Не вижу человека. Измени пол�
 requestAnimationFrame(detectPose);
 }
 
+let lastRepTime = 0;
+let downFrames = 0;
+let upFrames = 0;
+
 function countRep(){
-stage="up";
-reps++;
-sessionXP+=10;
-xp+=10;
-localStorage.setItem("xp",xp);
-document.getElementById("reps").textContent=reps;
-exerciseStatus.textContent="Отлично! Повторение засчитано.";
-updateUI();
+  const now = Date.now();
+
+  if(now - lastRepTime < 700) return;
+
+  stage = "up";
+  lastRepTime = now;
+
+  reps++;
+  sessionXP += 10;
+  xp += 10;
+
+  localStorage.setItem("xp", xp);
+
+  document.getElementById("reps").textContent = reps;
+  exerciseStatus.textContent = "Отлично! Повторение засчитано.";
+
+  updateUI();
 }
 
 window.stopCamera=function(){
